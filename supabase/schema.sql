@@ -266,6 +266,22 @@ begin
   return get_state(p_token);
 end $$;
 
+-- Удалить вопрос: автор или админ, в любой момент.
+-- До итога ставки возвращаются; после итога раздача отменяется и ставки возвращаются.
+create or replace function delete_question(p_token text, p_qid bigint) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me players; q questions;
+begin
+  me := _me(p_token);
+  select * into q from questions where id = p_qid for update;
+  if not found then raise exception 'no_question'; end if;
+  if me.id <> q.author and not me.is_admin then raise exception 'forbidden'; end if;
+  update players p set balance = p.balance + b.stake - coalesce(b.payout, 0)
+    from bets b where b.question_id = p_qid and b.player_id = p.id;
+  delete from questions where id = p_qid;
+  return get_state(p_token);
+end $$;
+
 -- ───────────── Участники ─────────────
 create or replace function _admin(p_token text) returns players
 language plpgsql security definer set search_path = public as $$
@@ -341,12 +357,12 @@ revoke execute on function get_state(text), place_bet(text, bigint, text, int),
   create_question(text, text, text, text[], text, timestamptz, text, text, boolean),
   set_result(text, bigint, text), add_comment(text, bigint, text), toggle_reaction(text, bigint, text),
   admin_add_player(text, text, text, text), admin_reset_link(text, text), admin_links(text),
-  admin_set_active(text, text, boolean), set_avatar(text, text) from public;
+  admin_set_active(text, text, boolean), set_avatar(text, text), delete_question(text, bigint) from public;
 grant execute on function get_state(text), place_bet(text, bigint, text, int),
   create_question(text, text, text, text[], text, timestamptz, text, text, boolean),
   set_result(text, bigint, text), add_comment(text, bigint, text), toggle_reaction(text, bigint, text),
   admin_add_player(text, text, text, text), admin_reset_link(text, text), admin_links(text),
-  admin_set_active(text, text, boolean), set_avatar(text, text) to anon, authenticated;
+  admin_set_active(text, text, boolean), set_avatar(text, text), delete_question(text, bigint) to anon, authenticated;
 
 -- ───────────── Игроки ─────────────
 insert into players(id, name, color, initials, is_admin) values
