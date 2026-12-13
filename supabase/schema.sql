@@ -364,6 +364,98 @@ grant execute on function get_state(text), place_bet(text, bigint, text, int),
   admin_add_player(text, text, text, text), admin_reset_link(text, text), admin_links(text),
   admin_set_active(text, text, boolean), set_avatar(text, text), delete_question(text, bigint) to anon, authenticated;
 
+-- ───────────── Письма ─────────────
+-- Почту и настройки каждый задаёт сам в «Мои прогнозы». Чужие адреса сайт никому не показывает.
+alter table players add column if not exists email text;
+alter table players add column if not exists notify_new boolean not null default true;
+alter table players add column if not exists notify_close text not null default 'unvoted';
+do $$ begin
+  alter table players add constraint players_notify_close_check check (notify_close in ('always','unvoted','never'));
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table players add constraint players_email_check check (email is null or email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$');
+exception when duplicate_object then null; end $$;
+-- Отметки «письмо уже ушло». Старые вопросы считаем разосланными, новые — нет.
+alter table questions add column if not exists mail_new boolean not null default true;
+alter table questions alter column mail_new set default false;
+alter table questions add column if not exists mail_close boolean not null default true;
+alter table questions alter column mail_close set default false;
+
+-- Секрет для скрипта рассылки. Создаётся в базе случайным, сайт его не видит.
+create table if not exists app_secrets(key text primary key, value text not null);
+alter table app_secrets enable row level security;
+revoke all on app_secrets from anon, authenticated;
+insert into app_secrets(key, value) values ('mail', replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', ''))
+  on conflict (key) do nothing;
+
+create or replace function my_settings(p_token text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me players;
+begin
+  me := _me(p_token);
+  return jsonb_build_object('email', me.email, 'notify_new', me.notify_new, 'notify_close', me.notify_close);
+end $$;
+
+create or replace function set_notify(p_token text, p_email text, p_new boolean, p_close text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me players; e text := nullif(lower(trim(p_email)), '');
+begin
+  me := _me(p_token);
+  if e is not null and (length(e) > 120 or e !~* '^[^@\s]+@[^@\s]+\.[^@\s]+$') then raise exception 'bad_email'; end if;
+  if p_close not in ('always','unvoted','never') then raise exception 'bad_value'; end if;
+  update players set email = e, notify_new = coalesce(p_new, true), notify_close = p_close where id = me.id;
+  return my_settings(p_token);
+end $$;
+
+-- Скрипт рассылки (Google Apps Script) раз в 5 минут забирает отсюда готовые к отправке письма.
+-- Новый вопрос — всем, кроме автора. Напоминание — за сутки до закрытия
+-- (у короткого вопроса — на середине срока; вопросам короче 2 часов напоминания нет).
+create or replace function mail_pull(p_secret text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare out jsonb := '[]'; q questions; total int;
+begin
+  if p_secret is null or p_secret <> (select value from app_secrets where key = 'mail') then raise exception 'forbidden'; end if;
+  select count(*) into total from players where active;
+
+  for q in select * from questions where not mail_new and resolved_at is null and deadline > now() order by id for update loop
+    out := out || coalesce((select jsonb_agg(jsonb_build_object('kind', 'new', 'to', p.email, 'name', p.name,
+        'balance', p.balance, 'q', _mail_q(q, total), 'my_bet', null))
+      from players p where p.active and p.email is not null and p.notify_new and p.id <> q.author), '[]');
+    update questions set mail_new = true where id = q.id;
+  end loop;
+
+  for q in select * from questions where mail_new and not mail_close and resolved_at is null and deadline > now()
+      and deadline - created_at >= interval '2 hours'
+      and now() >= deadline - least(interval '24 hours', (deadline - created_at) / 2)
+      order by id for update loop
+    out := out || coalesce((select jsonb_agg(jsonb_build_object('kind', 'close', 'to', p.email, 'name', p.name,
+        'balance', p.balance, 'q', _mail_q(q, total),
+        'my_bet', (select jsonb_build_object('value', b.value, 'stake', b.stake) from bets b where b.question_id = q.id and b.player_id = p.id)))
+      from players p where p.active and p.email is not null
+        and (p.notify_close = 'always' or (p.notify_close = 'unvoted'
+             and not exists (select 1 from bets b where b.question_id = q.id and b.player_id = p.id)))), '[]');
+    update questions set mail_close = true where id = q.id;
+  end loop;
+  -- Вопросы, закрывшиеся без напоминания (короткие), больше не ждут его.
+  update questions set mail_close = true where not mail_close and (deadline <= now() or resolved_at is not null);
+  return out;
+end $$;
+
+create or replace function _mail_q(q questions, total int) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('id', q.id, 'title', q.title, 'type', q.qtype, 'options', q.options, 'unit', q.unit,
+    'emoji', q.emoji, 'deadline', q.deadline,
+    'author', (select jsonb_build_object('id', a.id, 'name', a.name, 'color', a.color, 'initials', a.initials) from players a where a.id = q.author),
+    'pot', (select coalesce(sum(stake), 0) from bets where question_id = q.id),
+    'voted', (select count(*) from bets where question_id = q.id),
+    'total', total,
+    'voters', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'color', p.color, 'initials', p.initials) order by b.created_at)
+      from bets b join players p on p.id = b.player_id where b.question_id = q.id), '[]'));
+$$;
+
+revoke execute on function my_settings(text), set_notify(text, text, boolean, text), mail_pull(text), _mail_q(questions, int) from public;
+grant execute on function my_settings(text), set_notify(text, text, boolean, text), mail_pull(text) to anon, authenticated;
+
 -- ───────────── Игроки ─────────────
 insert into players(id, name, color, initials, is_admin) values
   ('leonid',   'Леонид',   '#dcf54a', 'Л',   true),
