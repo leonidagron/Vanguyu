@@ -107,8 +107,8 @@ ${button(d.my_bet ? 'Открыть вопрос →' : 'Успеть ванга
 if (typeof module !== 'undefined') module.exports = { renderNew, renderClosing };
 
 // ───────────── Рассылка «Вангую!» ─────────────
-// 1) Вставьте секрет из Supabase в строку ниже.  2) Запустите setup.  3) Для проверки — testLetters.
-const SECRET = 'ВСТАВЬТЕ_СЮДА_СЕКРЕТ';
+// Запустите setup один раз: скрипт сам получит ключ от базы и будет проверять её каждые 5 минут.
+// Для проверки — testLetters (три пробных письма вам).
 const SITE = 'https://leonidagron.github.io/Vanguyu/';
 const PHOTOS = ['leonid', 'katerina', 'ilya', 'lin', 'masha'];
 const MONTHS = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -159,16 +159,31 @@ function config() {
 }
 
 // Запускается сама раз в 5 минут (после setup).
-function check() {
-  if (!SECRET || SECRET.indexOf('ВСТАВЬТЕ') == 0) throw new Error('Вставьте секрет в строку SECRET');
-  const c = config();
-  const r = UrlFetchApp.fetch(c.url + '/rest/v1/rpc/mail_pull', {
+function rpc(c, fn, args) {
+  return UrlFetchApp.fetch(c.url + '/rest/v1/rpc/' + fn, {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    headers: { apikey: c.key, Authorization: 'Bearer ' + c.key },
-    payload: JSON.stringify({ p_secret: SECRET })
+    headers: { apikey: c.key, Authorization: 'Bearer ' + c.key }, payload: JSON.stringify(args || {})
   });
+}
+function secret(c) {
+  const props = PropertiesService.getScriptProperties();
+  let s = props.getProperty('SECRET');
+  if (!s) {
+    const r = rpc(c, 'mail_claim', {});
+    if (r.getResponseCode() != 200) throw new Error('Ключ рассылки уже забран другим скриптом. Сбросьте его в Supabase (см. README). ' + r.getContentText().slice(0, 120));
+    s = JSON.parse(r.getContentText());
+    if (typeof s != 'string' || s.length < 20) throw new Error('База не выдала ключ рассылки: ' + r.getContentText().slice(0, 120));
+    props.setProperty('SECRET', s);
+  }
+  return s;
+}
+
+function check() {
+  const c = config(), SECRET = secret(c);
+  const r = rpc(c, 'mail_pull', { p_secret: SECRET });
   if (r.getResponseCode() != 200) throw new Error('База ответила ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
-  const items = JSON.parse(r.getContentText()) || [], now = new Date();
+  const items = JSON.parse(r.getContentText()), now = new Date();
+  if (!Array.isArray(items)) throw new Error('Странный ответ базы: ' + r.getContentText().slice(0, 200));
   items.forEach(function (it) {
     try { const m = letter(it, now); MailApp.sendEmail({ to: it.to, subject: m.subject, htmlBody: m.html, body: m.text, name: 'Вангую!' }); }
     catch (e) { console.error('Не ушло письмо на ' + it.to + ': ' + e); }
