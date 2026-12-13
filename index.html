@@ -106,6 +106,10 @@ a{color:inherit}
 #v-q{background:repeating-conic-gradient(from 0deg at 50% 0,var(--pink) 0 6deg,var(--cream) 6deg 12deg) 0 0/100% 420px no-repeat,var(--v);padding-top:18px}
 .qcard{background:var(--cream);border:3px solid var(--ink);border-radius:24px;box-shadow:6px 6px 0 var(--ink);padding:18px 16px 16px;margin-bottom:18px}
 .back{display:inline-block;font-weight:800;font-size:14px;text-decoration:none;margin-bottom:10px}
+.chk{display:flex;align-items:center;gap:10px;margin:12px 0 4px;font-weight:800;font-size:16px;cursor:pointer}.chk input{width:24px;height:24px;accent-color:#ff2e93;flex:none}
+.lbl{font-weight:800;font-size:14px;margin:12px 0 6px}
+.mseg{display:grid!important;grid-template-columns:1fr!important;gap:6px}.mseg button{width:100%;min-height:46px;font:inherit;font-weight:700;font-size:15px;text-align:left;background:#fff;color:#17121f;border:2.5px solid #17121f;border-radius:14px;padding:10px 12px;cursor:pointer}
+.mseg button[aria-pressed=true]{background:#dcf54a;font-weight:900;box-shadow:3px 3px 0 #17121f}.mseg button[aria-pressed=true]::before{content:'✓ '}
 .qtop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.qtop .back{margin:0}
 .qshare{font:inherit;font-weight:800;font-size:13px;background:#fff;color:#17121f;border:2.5px solid #17121f;border-radius:999px;padding:7px 14px;box-shadow:3px 3px 0 #17121f;cursor:pointer;white-space:nowrap}.qshare:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #17121f}
 .qhead{display:flex;gap:14px;align-items:flex-end;margin-top:4px}
@@ -385,7 +389,7 @@ const TYPES={date:'Дата',yesno:'Да / нет',option:'Вариант',numbe
 const COLS=['#ff2e93','#4b17c8','#dcf54a','#ff9a1f','#b58cf5','#38c8e8','#17121f','#fff6e6'];
 const EMS=['🥂','🎄','🔮','⚖️','🎂','✈️','🚗','💍','🏆','⏰','🎉','❄️'];
 const REACTS=['👏','🤡','🔥','😂'];
-const ERR={bad_token:'Ссылка не подошла. Откройте свою личную ссылку ещё раз.',closed:'Приём прогнозов уже закрыт',bad_value:'Проверьте прогноз',no_chips:'Не хватает фишек',min_stake:'Минимальная ставка — 10 фишек',still_open:'Приём ещё открыт: итог вносят после закрытия',forbidden:'Итог вносит автор вопроса или администратор',already:'Итог уже объявлен',bad_deadline:'Срок приёма — хотя бы через 5 минут',few_options:'Нужно хотя бы два разных варианта',no_question:'Вопрос не найден',name_taken:'Такое имя уже есть',bad_name:'Имя — от 1 до 30 символов',self:'Себя отключить нельзя',no_player:'Участник не найден'};
+const ERR={bad_email:'Проверьте адрес почты',bad_token:'Ссылка не подошла. Откройте свою личную ссылку ещё раз.',closed:'Приём прогнозов уже закрыт',bad_value:'Проверьте прогноз',no_chips:'Не хватает фишек',min_stake:'Минимальная ставка — 10 фишек',still_open:'Приём ещё открыт: итог вносят после закрытия',forbidden:'Итог вносит автор вопроса или администратор',already:'Итог уже объявлен',bad_deadline:'Срок приёма — хотя бы через 5 минут',few_options:'Нужно хотя бы два разных варианта',no_question:'Вопрос не найден',name_taken:'Такое имя уже есть',bad_name:'Имя — от 1 до 30 символов',self:'Себя отключить нельзя',no_player:'Участник не найден'};
 const ICON={
  yes:'<svg viewBox="0 0 48 48" fill="none" stroke="#17121f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(-14 16 24)"><path d="M10 8h12l-1.5 13a4.5 4.5 0 0 1-9 0z" fill="#f6d04d"/><path d="M16 26v12M11 40h10"/></g><g transform="rotate(14 32 24)"><path d="M26 8h12l-1.5 13a4.5 4.5 0 0 1-9 0z" fill="#f6d04d"/><path d="M32 26v12M27 40h10"/></g><path d="M20 4l2 3M28 4l-2 3M24 2v3"/></svg>',
  no:'<svg viewBox="0 0 48 48" fill="none" stroke="#ff2e93" stroke-width="4" stroke-linecap="round" aria-hidden="true"><circle cx="24" cy="24" r="17"/><path d="M17 17l14 14M31 17L17 31"/></svg>',
@@ -473,6 +477,8 @@ const Mock=(()=>{
     admin_links(a){adm(a.p_token);return Object.fromEntries(P.map(p=>[p.id,p.token]))},
     admin_set_active(a){const m=adm(a.p_token);if(a.p_player==m.id)throw new Error('self');const p=pl(a.p_player);if(!p)throw new Error('no_player');p.active=a.p_active!==false;return state(a.p_token)},
     set_avatar(a){const m=me(a.p_token);m.avatar=a.p_avatar||null;return state(a.p_token)},
+    my_settings(a){const m=me(a.p_token);return{email:m.email||null,notify_new:m.notify_new!==false,notify_close:m.notify_close||'unvoted'}},
+    set_notify(a){const m=me(a.p_token),e=(a.p_email||'').trim().toLowerCase();if(e&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))throw new Error('bad_email');m.email=e||null;m.notify_new=a.p_new!==false;m.notify_close=a.p_close;return this.my_settings(a)},
     delete_question(a){const m=me(a.p_token),i=Qs.findIndex(x=>x.id==a.p_qid);if(i<0)throw new Error('no_question');const q=Qs[i];if(m.id!=q.author&&!m.is_admin)throw new Error('forbidden');
       B.filter(b=>b.question_id==q.id).forEach(b=>pl(b.player_id).balance+=b.stake-(b.payout||0));
       for(let k=B.length-1;k>=0;k--)if(B[k].question_id==q.id)B.splice(k,1);
@@ -718,11 +724,37 @@ function meV(){
   h+='</div><div>';
   h+='<div class="box"><h3>Мои прогнозы</h3>'+(mine.length?'<ul class="hist">'+mine.map(q=>{const S_=st(q),b=myBet(q),d=S_=='done'?(b.payout||0)-b.stake:null;return '<li><a href="#q-'+q.id+'">'+esc(q.emoji)+' '+esc(q.title)+'<br><span class="meta">'+esc(fv(q,b.value))+' · '+b.stake+' ф.</span></a><span class="num '+(d>0?'plus':d<0?'minus':'')+'">'+(d===null?(S_=='open'?'в игре':'ждём итог'):(d>0?'+':'')+d)+'</span></li>'}).join('')+'</ul>':'<p class="meta">Пока ни одного прогноза. Загляните в вопросы.</p>')+'</div>';
   h+='<div class="box"><h3>Моё фото</h3><p class="meta">Квадратное фото лица смотрится лучше всего. Оно видно всем участникам.</p><div class="row2"><label class="filebtn">Выбрать фото<input type="file" accept="image/*" id="my-photo" hidden></label>'+(U(me).avatar?'<button id="my-photo-x">Убрать фото</button>':'')+'</div></div>';
+  h+=mailH();
   if(isAdmin())h+=adminH();
   h+='<div class="box"><h3>Вход с других устройств</h3><p class="meta">Сайт помнит вас на этом устройстве. Чтобы войти с другого, откройте там свою личную ссылку. Никому её не пересылайте: по ней сайт узнаёт именно вас.</p></div>';
   if(DEMO)h+='<details class="pult"><summary>Пульт демо-режима</summary><div class="row">'+swit()+'</div></details>';
   h+='</div></div>';
   $('#me').innerHTML=h;bindWho();bindMe();
+}
+
+/* ───── Письма ───── */
+let ms=null,msLoading=false;
+const CLOSE_OPTS=[['unvoted','Если я ещё не вангонул'],['always','Всегда'],['never','Не присылать']];
+function mailH(){
+  if(!ms){if(!msLoading){msLoading=true;rpc('my_settings',{p_token:token}).then(s=>{ms=s;msLoading=false;if(location.hash=='#me')meV()}).catch(()=>{msLoading=false})}
+    return '<div class="box mailbox"><h3>Письма</h3><p class="meta">Загружаем настройки…</p></div>'}
+  return '<div class="box mailbox"><h3>Письма</h3><p class="meta">Пришлём письмо о новом вопросе и напомним, когда приём прогнозов скоро закроется. Ваш адрес видите только вы.</p>'+
+    '<input class="inp" id="ml-email" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="почта@example.com" value="'+esc(ms.email||'')+'">'+
+    '<label class="chk"><input type="checkbox" id="ml-new"'+(ms.notify_new?' checked':'')+'><span>Новые вопросы</span></label>'+
+    '<p class="lbl">Напоминание за сутки до закрытия</p><div class="mseg" id="ml-close">'+CLOSE_OPTS.map(([v,t])=>'<button type="button" data-v="'+v+'" aria-pressed="'+(ms.notify_close==v)+'">'+t+'</button>').join('')+'</div>'+
+    '<button class="big" id="ml-go" style="margin-top:14px">Сохранить</button>'+
+    (ms.email?'':'<p class="meta" style="margin-top:8px">Пока адреса нет — писем не будет.</p>')+'</div>';
+}
+function bindMail(){
+  const seg=$('#ml-close');if(!seg)return;
+  seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+  $('#ml-go').onclick=async()=>{
+    const cur=seg.querySelector('[aria-pressed=true]'),email=$('#ml-email').value.trim();
+    if(busy)return;busy=true;document.body.classList.add('busy');
+    try{ms=await rpc('set_notify',{p_token:token,p_email:email,p_new:$('#ml-new').checked,p_close:cur?cur.dataset.v:'unvoted'});meV();toast(ms.email?'Сохранено: письма будут приходить на '+ms.email:'Сохранено: письма отключены')}
+    catch(e){toast(ERR[e.message]||'Не вышло: '+e.message)}
+    finally{busy=false;document.body.classList.remove('busy')}
+  };
 }
 
 /* ───── Участники (только для админа) ───── */
@@ -758,6 +790,7 @@ async function shareQ(q){
 }
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Ссылка скопирована')}catch(e){toast('Скопируйте ссылку вручную');const el=$('#inv-l');if(el){const r=document.createRange();r.selectNodeContents(el);getSelection().removeAllRanges();getSelection().addRange(r)}}}
 function bindMe(){
+  bindMail();
   const mp=$('#my-photo');if(mp)mp.onchange=async()=>{const f=mp.files[0];if(!f)return;try{const d=await shrink(f);act('set_avatar',{p_avatar:d},()=>{meV();toast('Фото обновлено')})}catch(e){toast('Не получилось прочитать фото')}};
   const mx=$('#my-photo-x');if(mx)mx.onclick=()=>act('set_avatar',{p_avatar:''},()=>{meV();toast('Фото убрано')});
   if(!isAdmin())return;
