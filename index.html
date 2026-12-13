@@ -119,6 +119,8 @@ a{color:inherit}
 .auth .lines{position:absolute;right:-10px;top:-6px;width:34px}
 .asks{font-size:13px;font-weight:800;color:var(--pink);margin:0 0 4px}
 .qhead h2{font-size:clamp(26px,7.4vw,36px)}
+.qhead>div:last-child{min-width:0}.qhead h2{overflow-wrap:anywhere;hyphens:auto}
+.qhead.long{flex-direction:column;align-items:flex-start;gap:8px}.qhead.long h2{font-size:clamp(22px,6.2vw,28px)}.qhead.xlong h2{font-size:clamp(19px,5.2vw,23px)}
 .vtag{display:inline-flex;align-items:center;gap:6px;background:var(--pink);color:#fff;font:900 italic 20px Montserrat,sans-serif;border-radius:10px;padding:4px 14px;transform:rotate(-3deg);margin:12px 0 4px;box-shadow:3px 3px 0 var(--ink)}
 .under{display:block;height:8px;width:62%;background:var(--acid);border-radius:8px;margin:8px 0 0 auto;transform:rotate(-1deg)}
 .steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:14px 0 4px;font-size:11px;font-weight:700;text-align:center;color:var(--mute)}
@@ -277,7 +279,7 @@ textarea.inp{min-height:120px}
 .addp{margin-top:16px;padding-top:14px;border-top:3px solid var(--ink)}
 .hist{list-style:none;margin:0;padding:0}
 .hist li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:2px dashed #d8ccb8}.hist li:last-child{border:0}
-.hist a{text-decoration:none;font-weight:700}.hist .num{font-weight:900;white-space:nowrap}
+.hist a{text-decoration:none;font-weight:700;flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.hist .num{font-weight:900;white-space:nowrap;flex:none}
 </style>
 <section class="view" id="v-me"><div class="wrap" id="me"></div></section>
 </main>
@@ -349,7 +351,7 @@ textarea.inp{min-height:120px}
   #v-q .wrap{max-width:1100px}
   .qcard{padding:30px 36px 26px;border-radius:30px;box-shadow:8px 8px 0 var(--ink)}
   .qhead{gap:28px}.auth{width:190px;height:196px}.auth img,.auth .ini{width:180px;height:180px;border-width:4px}.auth .ball{width:84px;height:84px;right:-14px}.auth .lines{width:48px}
-  .qhead h2{font-size:52px}.asks{font-size:17px}
+  .qhead h2{font-size:52px}.qhead.long{flex-direction:row;align-items:flex-end;gap:28px}.qhead.long h2{font-size:38px}.qhead.xlong h2{font-size:30px}.asks{font-size:17px}
   .vtag{font-size:28px;padding:6px 22px}
   .tiles{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}
   .tiles button{min-height:150px;font-size:22px}.tiles button svg{width:60px;height:60px}
@@ -587,7 +589,7 @@ function qview(id,fresh){
   const s=st(q),mine=myBet(q),n=q.n,canRes=me==q.author||isAdmin();
   const stepI=s=='open'?(n?2:1):s=='closed'?4:5;
   const SN=['Вопрос','Ставки','Интрига','Стоп','Итог','Раздача'];
-  let h='<div class="wrap"><div class="qcard"><div class="qtop"><a class="back" href="#afisha">← Все вопросы</a><button id="qshare" class="qshare" type="button">Поделиться вопросом</button></div><div class="qhead"><div class="auth">'+av(q.author)+ICON.ball+'<svg class="lines" viewBox="0 0 34 34" aria-hidden="true"><path d="M6 12l7 7M16 4v10M28 8l-7 8" stroke="#17121f" stroke-width="3.5" stroke-linecap="round"/></svg></div><div><p class="asks">'+esc(U(q.author).name)+' спрашивает '+esc(q.emoji)+'</p><h2>'+esc(q.title)+'</h2></div></div>';
+  let h='<div class="wrap"><div class="qcard"><div class="qtop"><a class="back" href="#afisha">← Все вопросы</a><button id="qshare" class="qshare" type="button">Поделиться вопросом</button></div><div class="qhead'+(q.title.length>110?' long xlong':q.title.length>55?' long':'')+'"><div class="auth">'+av(q.author)+ICON.ball+'<svg class="lines" viewBox="0 0 34 34" aria-hidden="true"><path d="M6 12l7 7M16 4v10M28 8l-7 8" stroke="#17121f" stroke-width="3.5" stroke-linecap="round"/></svg></div><div><p class="asks">'+esc(U(q.author).name)+' спрашивает '+esc(q.emoji)+'</p><h2>'+esc(q.title)+'</h2></div></div>';
   h+='<p class="meta" style="margin-top:10px">'+TYPES[q.type]+' · приём до '+fdt(dlOf(q))+' · в банке '+q.pot+' ф.'+(s=='open'?' · осталось '+left(dlOf(q)):'')+'</p>';
   if(s=='open')h+='<span class="vtag">Вангуй! <span aria-hidden="true">→</span></span><span class="under" aria-hidden="true"></span>';
   h+='<div class="steps">'+SN.map((x,i)=>'<div class="'+(i<stepI?'done':i==stepI?'cur':'')+'">'+x+'</div>').join('')+'</div>';
