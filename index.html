@@ -24,6 +24,7 @@ a{color:inherit}
 .wrap{max-width:620px;margin:0 auto;padding:0 16px}
 .view{display:none}.view.on{display:block}
 .tabs[hidden],.bal[hidden]{display:none}
+
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -39,6 +40,7 @@ a{color:inherit}
 </style>
 <header class="top"><div class="tb">
   <a class="logo" href="#afisha" aria-label="Вангую! На главную">ВАНГУЮ!<svg viewBox="0 0 30 22" aria-hidden="true"><path d="M1 1l13 10L1 21z" fill="#dcf54a"/><path d="M15 1l13 10-13 10z" fill="#dcf54a"/></svg></a>
+  <nav class="topnav" aria-label="Разделы"><a href="#afisha" data-v="afisha">Вопросы</a><a href="#new" data-v="new">Задать вопрос</a><a href="#stars" data-v="stars">Ванги</a><a href="#me" data-v="me">Мои прогнозы</a></nav>
   <div class="bal" id="bal" aria-label="Ваш баланс"></div>
 </div></header>
 
@@ -90,10 +92,13 @@ a{color:inherit}
     <a class="cta" href="#new">Задай свой вопрос <span aria-hidden="true">→</span></a>
   </div>
   <div class="rays" aria-hidden="true"></div>
-  <div class="wrap">
+  <div class="wrap feedgrid">
+   <div class="feedmain">
     <div class="filters" id="filters"></div>
     <div id="feed"></div>
     <p class="note" id="demo-note" hidden>Демо-режим: вопросы, ставки и балансы тестовые, после перезагрузки всё сбросится. Рабочая версия включится, когда в config.js появятся ключи Supabase.</p>
+   </div>
+   <aside class="side" id="side"></aside>
   </div>
 </section>
 
@@ -188,7 +193,7 @@ details.pult button{color:var(--ink)}
 textarea.inp{min-height:120px}
 .prev-l{color:#fff;font-weight:800;font-size:14px;margin:6px 0 0}
 </style>
-<section class="view" id="v-new"><div class="wrap form">
+<section class="view" id="v-new"><div class="wrap form formgrid">
   <div class="qcard">
     <h2>Задай свой вопрос</h2>
     <label class="l" for="f-t">Вопрос о будущем</label>
@@ -205,8 +210,8 @@ textarea.inp{min-height:120px}
     <label class="tog"><input type="checkbox" id="f-show"> Показывать прогнозы до закрытия</label>
     <button class="big" id="f-go">Запустить вопрос</button>
   </div>
-  <p class="prev-l">Так вопрос будет выглядеть в ленте</p>
-  <div id="f-prev"></div>
+  <div class="prevcol"><p class="prev-l">Так вопрос будет выглядеть в ленте</p>
+  <div id="f-prev"></div></div>
 </div></section>
 
 <style>
@@ -231,9 +236,8 @@ textarea.inp{min-height:120px}
 </style>
 <section class="view" id="v-stars"><div class="wrap">
   <div class="ttl"><h2>Главные Ванги</h2><p>Кто чаще всех видит будущее</p></div>
-  <div class="pod-wrap"><div class="podium" id="podium"></div></div>
-  <ul class="lb" id="lb"></ul>
-  <div class="bonus" id="bonus"></div>
+  <div class="stargrid"><div><div class="pod-wrap"><div class="podium" id="podium"></div></div><div class="bonus" id="bonus"></div></div>
+  <ul class="lb" id="lb"></ul></div>
 </div></section>
 
 <style>
@@ -304,6 +308,54 @@ textarea.inp{min-height:120px}
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="ov-h"><div class="pane" id="ov-p"></div></div>
 <div class="toast" id="toast" role="status"></div>
 
+<style>
+/* ───── Десктоп ───── */
+.topnav,.side{display:none}
+@media (min-width:1000px){
+  body{padding-bottom:40px}
+  .tabs{display:none}
+  .wrap,.tb{max-width:1200px;padding:0 32px}
+  .tb{padding:12px 32px;gap:28px}
+  .logo{flex:none;font-size:34px}.logo svg{width:38px;height:28px}
+  .topnav{display:flex;gap:6px;flex:1}
+  .topnav a{white-space:nowrap;color:#fff;text-decoration:none;font-weight:800;font-size:16px;padding:10px 18px;border-radius:30px;border:2.5px solid transparent}
+  .topnav a:hover{border-color:#fff}
+  .topnav a[aria-current=page]{background:var(--acid);color:var(--ink);border-color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+  .bal{font-size:22px;padding:5px 20px 6px}
+  .hero{padding-top:40px}.hero h1{font-size:110px}.tag{font-size:30px}.swoosh{width:260px;height:20px}
+  .faces{gap:34px;margin-top:34px}.face{width:150px}.face img,.face .ini{width:150px;height:150px;border-width:4px;box-shadow:5px 5px 0 var(--ink)}
+  .nm{font-size:17px;padding:4px 16px;margin-top:-16px}
+  .cta{font-size:26px;padding:16px 40px;margin:30px 0 34px}
+  .rays{height:70px}
+  .spark.s1{left:8%;top:40px;width:60px}.spark.s2{right:10%;top:90px;width:36px}.spark.s3{left:16%;top:300px;width:28px}.spark.s4{right:14%;top:330px;width:52px}
+  .dash{width:52px}.dash.d1{left:calc(50% - 470px);top:300px}.dash.d2{right:calc(50% - 470px);top:300px}
+  .feedgrid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:32px;align-items:start}
+  #feed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}#feed .card{margin:0}
+  .filters{padding:28px 0 20px}
+  .side{display:block;position:sticky;top:100px;margin-top:28px}
+  .side .box h3{font-size:20px}
+  .mini{list-style:none;margin:0;padding:0}.mini li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:2px dashed #d8ccb8}.mini li:last-child{border:0}
+  .mini img,.mini .ini{width:40px;height:40px;border-radius:50%}.mini b{flex:1}.mini .num{font-weight:900}
+  #v-q{background-size:100% 520px,auto;padding-top:36px}
+  #v-q .wrap{max-width:1100px}
+  .qcard{padding:30px 36px 26px;border-radius:30px;box-shadow:8px 8px 0 var(--ink)}
+  .qhead{gap:28px}.auth{width:190px;height:196px}.auth img,.auth .ini{width:180px;height:180px;border-width:4px}.auth .ball{width:84px;height:84px;right:-14px}.auth .lines{width:48px}
+  .qhead h2{font-size:52px}.asks{font-size:17px}
+  .vtag{font-size:28px;padding:6px 22px}
+  .tiles{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}
+  .tiles button{min-height:150px;font-size:22px}.tiles button svg{width:60px;height:60px}
+  .stakebox{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 280px;gap:18px;align-items:center}
+  .stakebox .quick{margin:0}.stakebox .quick button{white-space:nowrap;padding:4px 12px}.stakebox .big{margin:0}
+  .qgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start}
+  .formgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:start;padding-top:36px}
+  .prevcol{position:sticky;top:100px}
+  .stargrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:start;margin-top:10px}
+  .ttl h2{font-size:64px}.pd img,.pd .ini{width:110px;height:110px}.pd:nth-child(2) img,.pd:nth-child(2) .ini{width:140px;height:140px}
+  .pd:nth-child(1) .ped{height:120px}.pd:nth-child(2) .ped{height:170px}.pd:nth-child(3) .ped{height:90px}.ped{font-size:30px}
+  .megrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+  .me{padding:36px 0 24px}.me .ring{width:150px;height:150px}.me .ring img,.me .ring .ini{width:122px;height:122px}.me h2{font-size:48px}
+}
+</style>
 <script src="config.js"></script>
 <script>
 {
@@ -489,6 +541,10 @@ function afisha(){
   const O={open:0,closed:1,done:2};
   const L=S.questions.filter(q=>flt=='all'||st(q)==flt).sort((a,b)=>O[st(a)]-O[st(b)]||(st(a)=='done'?b.resolved_at.localeCompare(a.resolved_at):dlOf(a)-dlOf(b)));
   $('#feed').innerHTML=L.length?L.map(cardH).join(''):'<p class="empty">Здесь пока пусто. Самое время задать вопрос.</p>';
+  const top=ACT().sort((a,b)=>b.balance-a.balance);
+  $('#side').innerHTML='<div class="box"><h3>Главные Ванги</h3><ul class="mini">'+top.map((p,i)=>'<li>'+av(p.id)+'<b>'+(i+1)+'. '+esc(p.name)+(p.id==me?' · вы':'')+'</b><span class="num">'+p.balance+'</span></li>').join('')+'</ul></div>'+
+    '<div class="box" style="background:var(--acid)"><h3>Ваш баланс</h3><p style="font:900 40px Montserrat,sans-serif;margin:0">'+U(me).balance+' <span style="font-size:16px">фишек</span></p><p class="meta" style="color:var(--ink)">'+title(me)+' · по понедельникам +100</p></div>'+
+    '<a class="cta" href="#new" style="margin:4px 0;font-size:20px;padding:12px 24px">Задай свой вопрос <span aria-hidden="true">→</span></a>';
 }
 $('#filters').addEventListener('click',e=>{const b=e.target.closest('button');if(b){flt=b.dataset.f;afisha()}});
 
@@ -521,13 +577,13 @@ function qview(id){
       const bal=U(me).balance,cur=mine?.value,max=bal+(mine?.stake||0),stk=Math.max(10,Math.min(mine?.stake||50,max));
       if(max<10)h+='<p><b>Фишки кончились.</b> В понедельник придёт пополнение: +100.</p>';
       else h+=inputH(q,cur,'b')+
-      '<label class="lab" for="bs">Ставка, фишек</label><div class="stake"><input type="range" id="bs" min="10" max="'+max+'" step="10" value="'+stk+'"><output id="bso">'+stk+'</output></div>'+
+      '<label class="lab" for="bs">Ставка, фишек</label><div class="stakebox"><div class="stake"><input type="range" id="bs" min="10" max="'+max+'" step="10" value="'+stk+'"><output id="bso">'+stk+'</output></div>'+
       '<div class="quick">'+[10,50,100].filter(x=>x<=max).map(x=>'<button data-s="'+x+'">'+x+'</button>').join('')+'<button data-s="'+max+'">Ва-банк</button></div>'+
-      '<button class="big" id="bgo">'+(mine?'Перевангую!':'Вангую!')+'</button>'+(mine?'<button id="bcan" style="width:100%;margin-top:10px;border-radius:30px">Оставить как было</button>':'')+
+      '<button class="big" id="bgo">'+(mine?'Перевангую!':'Вангую!')+'</button></div>'+(mine?'<button id="bcan" style="width:100%;margin-top:10px;border-radius:30px">Оставить как было</button>':'')+
       '<p class="meta">Свободно '+bal+' фишек. До закрытия приёма прогноз можно поменять.</p>';
     } else h+='<p class="lab" style="margin-top:14px">Ваш прогноз</p><div class="preds" style="margin-top:8px">'+predH(q,mine)+'</div><button id="bed" style="width:100%;margin-top:12px;border-radius:30px">Поменять прогноз</button>';
   }
-  h+='<div class="qfoot">'+votedRow(q)+'</div></div>';
+  h+='<div class="qfoot">'+votedRow(q)+'</div></div><div class="qgrid"><div class="qmain">';
   if(s=='done'){
     h+='<div class="res"><span>'+(q.refund?'Никто не угадал — фишки вернулись':'Будущее наступило')+'</span><b>'+esc(fv(q,q.result))+'</b></div>';
     h+='<div class="box"><h3>Раздача</h3><ul class="pay">'+q.bets.map(b=>{const d=(b.payout||0)-b.stake;return '<li>'+av(b.player)+'<span class="n">'+esc(U(b.player).name)+' <span class="meta">· ставил(а) '+b.stake+'</span></span><span class="num '+(d>0?'plus':d<0?'minus':'')+'">'+(d>0?'+':'')+d+'</span></li>'}).join('')+'</ul></div>';
@@ -546,10 +602,11 @@ function qview(id){
     } else h+='<div class="box"><h3>Ждём развязки</h3><p class="meta">Как только всё случится, '+esc(U(q.author).name)+' внесёт итог, и банк разойдётся по угадавшим.</p></div>';
   }
   if(s=='done'&&isAdmin()&&draft.fix!==q.id)h+='<button id="rfix" style="width:100%;margin-bottom:18px;border-radius:30px">Исправить итог (администратор)</button>';
+  h+='</div><div class="qside">';
   h+='<div class="box"><h3>Подколки</h3>'+(q.comments.length?q.comments.map(c=>'<div class="cm">'+av(c.player)+'<div><div class="who">'+esc(U(c.player).name)+' <span>'+fdt(c.at)+'</span></div><p>'+esc(c.body)+'</p><div class="reacts">'+REACTS.map(r=>{const a=c.reactions[r]||[];return '<button data-c="'+c.id+'" data-r="'+r+'" aria-pressed="'+a.includes(me)+'">'+r+(a.length?' '+a.length:'')+'</button>'}).join('')+'</div></div></div>').join(''):'<p class="meta">Тишина. Подколи кого-нибудь первым.</p>')+
   '<form class="send" id="cf"><input class="inp" id="ct" maxlength="300" placeholder="Ваша подколка" aria-label="Комментарий"><button>Отправить</button></form></div>';
   if(DEMO)h+='<details class="pult"><summary>Пульт демо-режима</summary><div class="row">'+(s=='open'?'<button id="pclose">Закрыть приём сейчас</button>':'')+swit()+'</div></details>';
-  $('#v-q').innerHTML=h+'</div>';
+  $('#v-q').innerHTML=h+'</div></div></div>';
   bindQ(q);
 }
 function pick(sel,cb){const w=$(sel);if(w)w.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;w.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b.dataset.v)})}
@@ -637,13 +694,16 @@ function stars(){
 function meV(){
   const s=stat(me),g=earned(me),mine=S.questions.filter(q=>myBet(q));
   let h='<div class="me"><span class="ring">'+av(me)+'</span><div><h2>'+esc(U(me).name)+'</h2><p>'+title(me)+(isAdmin()?' · администратор':'')+'</p></div></div>';
+  h+='<div class="megrid"><div>';
   h+='<div class="stats"><div><b>'+U(me).balance+'</b><span>фишек</span></div><div><b>'+s.w+'</b><span>'+plural(s.w,'попадание','попадания','попаданий')+'</span></div><div><b>'+s.b+'</b><span>'+plural(s.b,'прогноз','прогноза','прогнозов')+'</span></div></div>';
   h+='<div class="box"><h3>Звания</h3><div class="badges">'+ACH.map(([k,n,d])=>'<div class="bd'+(g.has(k)?'':' off')+'"><i>'+n[0]+'</i><b>'+n+'</b>'+d+'</div>').join('')+'</div></div>';
+  h+='</div><div>';
   h+='<div class="box"><h3>Мои прогнозы</h3>'+(mine.length?'<ul class="hist">'+mine.map(q=>{const S_=st(q),b=myBet(q),d=S_=='done'?(b.payout||0)-b.stake:null;return '<li><a href="#q-'+q.id+'">'+esc(q.emoji)+' '+esc(q.title)+'<br><span class="meta">'+esc(fv(q,b.value))+' · '+b.stake+' ф.</span></a><span class="num '+(d>0?'plus':d<0?'minus':'')+'">'+(d===null?(S_=='open'?'в игре':'ждём итог'):(d>0?'+':'')+d)+'</span></li>'}).join('')+'</ul>':'<p class="meta">Пока ни одного прогноза. Загляните в вопросы.</p>')+'</div>';
   h+='<div class="box"><h3>Моё фото</h3><p class="meta">Квадратное фото лица смотрится лучше всего. Оно видно всем участникам.</p><div class="row2"><label class="filebtn">Выбрать фото<input type="file" accept="image/*" id="my-photo" hidden></label>'+(U(me).avatar?'<button id="my-photo-x">Убрать фото</button>':'')+'</div></div>';
   if(isAdmin())h+=adminH();
   h+='<div class="box"><h3>Вход с других устройств</h3><p class="meta">Сайт помнит вас на этом устройстве. Чтобы войти с другого, откройте там свою личную ссылку. Никому её не пересылайте: по ней сайт узнаёт именно вас.</p></div>';
   if(DEMO)h+='<details class="pult"><summary>Пульт демо-режима</summary><div class="row">'+swit()+'</div></details>';
+  h+='</div></div>';
   $('#me').innerHTML=h;bindWho();bindMe();
 }
 
@@ -698,7 +758,7 @@ function route(keep){
   closeOv();
   const h=location.hash.slice(1)||'afisha',m=h.match(/^q-(\d+)$/),v=m?'q':['afisha','new','stars','me'].includes(h)?h:'afisha';
   show(v);
-  document.querySelectorAll('.tabs a').forEach(a=>a.dataset.v==v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  document.querySelectorAll('.tabs a,.topnav a').forEach(a=>a.dataset.v==v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   if(v=='afisha')afisha();if(v=='q')qview(+m[1]);if(v=='new')form();if(v=='stars')stars();if(v=='me')meV();
   if(!keep)scrollTo(0,0);
 }

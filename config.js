@@ -1,6 +1,6 @@
-// Ключи Supabase: Project Settings → API.
-// Пока поля пустые, сайт работает в демо-режиме на тестовых данных.
+// Ключи Supabase: Project Settings → API Keys → Legacy API keys.
+// Пока anonKey пустой, сайт работает в демо-режиме на тестовых данных.
 window.VANGUYU_CONFIG = {
-  url: '',      // Project URL, например https://abcd1234.supabase.co
-  anonKey: ''   // anon public key (не service_role!)
+  url: 'https://hafyjauynjhapxgvjpbf.supabase.co',
+  anonKey: ''   // вставьте сюда ключ anon public (начинается с eyJ…), не service_role!
 };
